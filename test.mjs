@@ -45,7 +45,7 @@ test('unconfigured devices use their declared configuration', async () => {
 });
 test('unknown vendor is not opened', async () => {
   const b = board(); b.device.vendorId = 1; const r = await probe(b.usb);
-  assert.equal(r.title, 'Unrecognized USB device'); assert.equal(b.calls.includes('open'), false);
+  assert.equal(r.title, 'USB device found'); assert.equal(b.calls.includes('open'), false);
 });
 test('canceled picker has a useful result', async () => {
   const r = await probe({ async requestDevice() { throw Object.assign(new Error(), { name: 'NotFoundError' }); } });
@@ -54,4 +54,29 @@ test('canceled picker has a useful result', async () => {
 test('a failed open never reports serial readiness', async () => {
   const b = board(); b.device.open = async () => { throw new Error('Not permitted'); };
   const r = await probe(b.usb); assert.equal(r.state, 'error'); assert.equal(r.detail, 'Not permitted');
+});
+
+test('wide picker removes vendor filters and identifies unknown hardware without opening', async () => {
+  const b = board(); b.device.vendorId = 0x1234;
+  const r = await probe(b.usb, undefined, { showAll: true });
+  assert.deepEqual(b.calls, [['request', { filters: [] }]]);
+  assert.equal(r.info.vendor, '0x1234'); assert.equal(r.title, 'USB device found');
+});
+
+test('wide picker still checks recognized command hardware', async () => {
+  const b = board(); const r = await probe(b.usb, undefined, { showAll: true });
+  assert.equal(r.state, 'ok'); assert.equal(b.device.opened, false);
+});
+
+test('permission denial is distinguished from an empty or canceled picker', async () => {
+  for (const name of ['NotAllowedError', 'SecurityError']) {
+    const r = await probe({ async requestDevice() { throw Object.assign(new Error('Blocked'), { name }); } });
+    assert.equal(r.title, 'USB permission denied or blocked');
+  }
+});
+
+test('a vanished device after selection is not mislabeled as a canceled picker', async () => {
+  const b = board(); b.device.open = async () => { throw Object.assign(new Error('Device vanished'), { name: 'NotFoundError' }); };
+  const r = await probe(b.usb);
+  assert.equal(r.title, 'USB check could not finish'); assert.equal(r.info.vendor, '0x1A86');
 });
