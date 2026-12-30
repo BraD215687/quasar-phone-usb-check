@@ -8,15 +8,16 @@ export function browserSupport(secure, usb) {
   return '';
 }
 
-export async function probe(usb, onStage = () => {}) {
+export async function probe(usb, onStage = () => {}, { showAll = false } = {}) {
   let device;
+  let info;
   const results = [];
   try {
-    onStage('Choose MAKCU', 'Select MAKCU, USB Serial or WCH, and allow Chrome access if asked.');
-    device = await usb.requestDevice({ filters });
-    const info = { name: device.productName || 'USB device', vendor: hex(device.vendorId), product: hex(device.productId) };
+    onStage(showAll ? 'Choose a USB device' : 'Choose MAKCU', showAll ? 'This picker removes the manufacturer filter. Select the device connected through MAKCU’s command/data cable.' : 'Select MAKCU, USB Serial or WCH, and allow Chrome access if asked.');
+    device = await usb.requestDevice({ filters: showAll ? [] : filters });
+    info = { name: device.productName || 'USB device', vendor: hex(device.vendorId), product: hex(device.productId) };
     if (!filters.some(f => f.vendorId === device.vendorId))
-      return { state: 'warning', title: 'Unrecognized USB device', detail: 'This check only opens WCH or Espressif command hardware. No interface was claimed.', info, results };
+      return { state: 'warning', title: 'USB device found', detail: 'This manufacturer was hidden by the first picker. The name and IDs are shown below; this does not confirm it is MAKCU. This device was not opened.', info, results };
     onStage('Opening USB device…', 'Reading interfaces and checking browser access. No commands are sent.');
     await device.open();
     if (!device.configuration) {
@@ -58,8 +59,9 @@ export async function probe(usb, onStage = () => {}) {
       detail: candidates ? 'The device is visible, but Chrome could not claim its serial interface. Android may already own it; a browser-only relay is not confirmed.' : 'Check that the phone is connected to MAKCU’s command/data port rather than its mouse-output port.', info, results
     };
   } catch (error) {
-    if (error.name === 'NotFoundError') return { state: 'warning', title: 'No device selected', detail: 'If the picker was empty, check OTG, the data cable and MAKCU’s command/data port. Canceling also gives this result.', results };
-    return { state: 'error', title: 'USB check could not finish', detail: error.message || String(error), results };
+    if (!device && error.name === 'NotFoundError') return { state: 'warning', title: 'No device selected', detail: showAll ? 'If this picker was empty too, Chrome is not offering the connected USB device even without a manufacturer filter. Check the command/data port, OTG and a data-capable cable. Canceling also gives this result.' : 'If the picker was empty, try Show all USB devices below. Canceling also gives this result; it does not mean permission was denied.', results };
+    if (['NotAllowedError', 'SecurityError'].includes(error.name)) return { state: 'warning', title: 'USB permission denied or blocked', detail: error.message || 'Chrome or Android blocked USB access. Open this HTTPS page directly in Chrome and approve its USB prompt.', info, results };
+    return { state: 'error', title: 'USB check could not finish', detail: error.message || String(error), info, results };
   } finally {
     if (device?.opened) { try { await device.close(); } catch { /* Unplugging can close the device before cleanup. */ } }
   }
