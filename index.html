@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#090d14">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>QUASAR · Phone USB Check</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=0.1.1">
+  <script type="module" src="app.js?v=0.1.1"></script>
 </head>
 <body>
   <main>
@@ -16,15 +16,18 @@
     <p class="intro">Keep OTG on. Connect MAKCU’s command/data USB port to your phone, then open this page in Chrome.</p>
     <section class="card" aria-label="USB connection check">
       <div class="eyebrow">CONNECTION</div>
+      <p id="platform" class="hint"></p>
       <h2 id="status" role="status" aria-live="polite">Checking browser…</h2>
       <p id="detail">This checks USB access only.</p>
       <button id="check" type="button" disabled>Check MAKCU USB</button>
       <p id="hint" class="hint">Choose MAKCU or its USB Serial / WCH device in the picker. It may ask you to allow Chrome USB access.</p>
+      <button id="show-all" class="secondary" type="button" disabled>Show all USB devices</button>
+      <p class="hint">Empty list? Try this wider picker. Android and Chrome may still hide restricted devices.</p>
       <dl id="device" hidden></dl>
       <ul id="interfaces" aria-label="USB interface results"></ul>
     </section>
     <p class="note">No APK. No mouse movements, firmware changes or serial commands. Device details stay on this page.</p>
-    <footer><span>Diagnostic preview · 0.1.0</span><a href="https://github.com/BraD215687/quasar-phone-usb-check">Source</a></footer>
+    <footer><span>Diagnostic preview · 0.1.1</span><a href="https://github.com/BraD215687/quasar-phone-usb-check">Source</a></footer>
   </main>
 </body>
 </html>
